@@ -53,11 +53,12 @@ def index():
   math_chatbot_supplementary_text, show_next_problem_button, show_student_response = set_baseline_display_parameters()
 
   if request.method == 'POST':
-    student_response = request.form['student_response']
+    student_answer = request.form['student_answer']
+    student_reasoning = request.form['student_reasoning']
 
     math_string_index = session['math_string_df_index']
 
-    (math_chatbot_problem, math_chatbot_text) = state_machine_step(math_string_dfs[math_string_index], student_response)
+    (math_chatbot_problem, math_chatbot_text) = state_machine_step(math_string_dfs[math_string_index], student_answer, student_reasoning)
 
     math_chatbot_supplementary_text, show_next_problem_button, show_student_response = set_baseline_display_parameters()
     if session['math_string_df_index'] >= len(math_string_dfs):
@@ -91,7 +92,7 @@ def index():
     math_string_index = session['math_string_df_index']
     math_chatbot_supplementary_text, show_next_problem_button, show_student_response = set_baseline_display_parameters()
 
-    (math_chatbot_problem, math_chatbot_text) = state_machine_step(math_string_dfs[math_string_index], "")
+    (math_chatbot_problem, math_chatbot_text) = state_machine_step(math_string_dfs[math_string_index], "", "")
 
   logging.info(
     "student_login:  %s, index():  math_chatbot_problem:  %s, math_chatbot_text:  %s, math_chatbot_supplementary_text:  %s, show_student_response:  %d, show_next_problem_button:  %d"
@@ -110,7 +111,7 @@ def next():
   session['student_tries'] = 0
   math_chatbot_supplementary_text, show_next_problem_button, show_student_response = set_baseline_display_parameters()
 
-  (math_chatbot_problem, math_chatbot_text) = state_machine_step(math_string_dfs[math_string_index], "")
+  (math_chatbot_problem, math_chatbot_text) = state_machine_step(math_string_dfs[math_string_index], "", "")
 
   logging.info(
     "student_login:  %s, next():  math_chatbot_problem:  %s, math_chatbot_text:  %s, math_chatbot_supplementary_text:  %s, show_student_response:  %d, show_next_problem_button:  %d" % (
@@ -135,7 +136,7 @@ def reset():
   math_string_index = 0
   math_chatbot_supplementary_text, show_next_problem_button, show_student_response = set_baseline_display_parameters()
 
-  (math_chatbot_problem, math_chatbot_text) = state_machine_step(math_string_dfs[math_string_index], "")
+  (math_chatbot_problem, math_chatbot_text) = state_machine_step(math_string_dfs[math_string_index], "", "")
 
   logging.info(
     "student_login:  %s, reset():  math_chatbot_problem:  %s, math_chatbot_text:  %s, math_chatbot_supplementary_text:  %s, show_student_response:  %d, show_next_problem_button:  %d" % (
@@ -163,7 +164,7 @@ def login():
     math_string_index = 0
     math_chatbot_supplementary_text, show_next_problem_button, show_student_response = set_baseline_display_parameters()
 
-    (math_chatbot_problem, math_chatbot_text) = state_machine_step(math_string_dfs[math_string_index], "")
+    (math_chatbot_problem, math_chatbot_text) = state_machine_step(math_string_dfs[math_string_index], "", "")
 
     logging.info(
       "student_login:  %s, login() A:  math_chatbot_problem:  %s, math_chatbot_text:  %s, math_chatbot_supplementary_text:  %s, show_student_response:  %d, show_next_problem_button:  %d" % (
@@ -197,30 +198,25 @@ def initialize_to_login_state():
   session['initialized'] = True
 
 
-def state_machine_step(param_math_string_df, student_response):
+def state_machine_step(param_math_string_df, student_answer, student_reasoning):
   match (session['state_machine_state']):
     case 0:
-      return state_problem_0(param_math_string_df)
+      return request_answer_and_reasoning_0(param_math_string_df)
 
     case 1:
-      return get_student_answer_1(param_math_string_df, student_response)
-
-    case 2:
-      return get_student_reasoning_2(param_math_string_df, student_response)
-
-    case 3:
-      return check_student_reasoning_3(param_math_string_df, student_response)
+      return get_answer_and_reasoning_1(param_math_string_df, student_answer, student_reasoning)
 
     case _:
-      return state_problem_0(param_math_string_df)
+      return request_answer_and_reasoning_0(param_math_string_df)
 
 
-def state_problem_0(param_math_string_df):
+def request_answer_and_reasoning_0(param_math_string_df):
 
   problem_df = get_problem_df(param_math_string_df)
 
   session['num_candidate_answers'] = int(param_math_string_df.num_candidate_answers[0])
   session['retry_max_times'] = int(param_math_string_df.retry_max_times[0])
+  session['answer_already_correct'] = False
 
   session['state_machine_state'] = 1
 
@@ -230,38 +226,30 @@ def state_problem_0(param_math_string_df):
   if 'instructions' in param_math_string_df.keys():
     instructions_text = param_math_string_df.instructions[0] + " ...  "
 
-  return instructions_text + "What is %s ?" % problem_df['problem'][0], ""
+  return instructions_text + "What is %s, and what is your reasoning?" % problem_df['problem'][0], ""
 
 
-def get_student_answer_1(param_math_string_df, student_response):
+def get_answer_and_reasoning_1(param_math_string_df, student_answer, student_reasoning):
 
   problem_df = get_problem_df(param_math_string_df)
 
   session['state_machine_state'] = 2
-  session['student_answer'] = student_response
+  session['student_answer'] = student_answer
+  session['student_reasoning'] = student_reasoning
   session['text_attributes_from_problem'] = get_text_attributes_from_problem(problem_df)
 
-  logging.info("student_login:  %s, get_student_answer_1():  math_chatbot_problem:  Your problem answer was:  %s, math_chatbot_text:  And what is your reasoning for your answer?" % (session['student_login'], session['student_answer']))
-  return "Your problem answer was:  %s" % session['student_answer'], "And what is your reasoning for your answer?"
-
-
-def get_student_reasoning_2(param_math_string_df, student_response):
-
-  problem_df = get_problem_df(param_math_string_df)
-
-  session['student_reasoning'] = student_response
   session['student_tries'] += 1
 
   correct_answer_from_teacher = problem_df['answer'][0]
 
   if DEBUG_LEVEL > 0:
-    print("get_student_reasoning_2():  student_answer is %s and correct_answer_from_teacher is %s" % (session['student_answer'], correct_answer_from_teacher))
+    print("get_answer_and_reasoning_1():  student_answer is %s and correct_answer_from_teacher is %s" % (session['student_answer'], correct_answer_from_teacher))
 
   student_answer_is_correct = False
 
   if session['student_answer'] != correct_answer_from_teacher:
     if DEBUG_LEVEL > 0:
-      print("get_student_reasoning_2():  student_response was *not* the same as correct_answer_from_teacher")
+      print("get_answer_and_reasoning_1() B:  student_answer was *not* the same as correct_answer_from_teacher")
 
     # ---------------------------------------------------------------------------
     # The following fulfills bullet point 3(b) in the block-comment close to the top of this file.
@@ -279,79 +267,50 @@ def get_student_reasoning_2(param_math_string_df, student_response):
 
       if local_response.output_text[:3].lower() != "yes":
         student_answer_is_correct = True
-        session['student_tries'] = 0
   else:
     student_answer_is_correct = True
-    session['student_tries'] = 0
     if DEBUG_LEVEL > 0:
-      print("get_student_reasoning_2():  student_response was correct!")
+      print("get_answer_and_reasoning_1() C:  student_answer was correct!")
 
-  if not student_answer_is_correct:
-    if session['student_tries'] < session['retry_max_times']:
-      leading_question_from_chatgpt = chatgpt_api_supplies_leading_question(problem_df, session['student_answer'], session['student_reasoning'], session['num_candidate_answers'])
-      student_reasoning_relevance_text = ""
-      if student_reasoning_is_relevant_to_problem(session['text_attributes_from_problem'], session['student_reasoning']):
-        student_reasoning_relevance_text = "Note: The reasoning you have provided was actually already along the lines of what the teacher was looking for.  "
-      session['state_machine_state'] = 1
-      logging.info("student_login:  %s, get_student_reasoning_2() A:  Student Reasoning:  %s, Student Tries:  %s, math_chatbot_problem:  What is %s ?, math_chatbot_text:  Clue:  %s" % (session['student_login'], session['student_reasoning'], session['student_tries'], problem_df['problem'][0], student_reasoning_relevance_text + leading_question_from_chatgpt))
-      return "What is %s ?" % problem_df['problem'][0], "Clue:  " + student_reasoning_relevance_text + leading_question_from_chatgpt
-    else:
-      session['state_machine_state'] = 0
-      session['math_string_problem_index'] += 1
-      if session['math_string_problem_index'] >= len(param_math_string_df.problems[0]):
-        session['math_string_df_index'] += 1
-        session['math_string_problem_index'] = 0
-      logging.info("student_login:  %s, get_student_reasoning_2() B:  Student Reasoning:  %s, Student Tries:  %s, math_chatbot_problem:  What is %s ?, math_chatbot_text:  " % (session['student_login'], session['student_reasoning'], session['student_tries'], problem_df['problem'][0]))
-      return "", ""
-
+  student_reasoning_relevance_text = ""
   if student_reasoning_is_relevant_to_problem(session['text_attributes_from_problem'], session['student_reasoning']):
+    student_reasoning_relevance_text = "Note: The reasoning you have provided was actually along the lines of what the teacher was looking for."
+
+  if student_answer_is_correct and not session['answer_already_correct']:
+    session['answer_already_correct'] = True
+    session['student_tries'] = 0
+
+  if session['student_tries'] >= session['retry_max_times']:
     session['state_machine_state'] = 0
     session['math_string_problem_index'] += 1
     if session['math_string_problem_index'] >= len(param_math_string_df.problems[0]):
       session['math_string_df_index'] += 1
       session['math_string_problem_index'] = 0
     session['student_tries'] = -1
-    logging.info("student_login:  %s, get_student_reasoning_2() C:  Student Reasoning:  %s, Student Tries:  %s, math_chatbot_problem:  Your answer %s was correct!, math_chatbot_text:  Importantly, your reasoning was along the lines of what the teacher was looking for." % (session['student_login'], session['student_reasoning'], session['student_tries'], session['student_answer']))
-    return "Your answer %s was correct!" % session['student_answer'], "Importantly, your reasoning was along the lines of what the teacher was looking for."
+    logging.info("student_login:  %s, get_answer_and_reasoning_1() B:  Student Reasoning:  %s, Student Tries:  %s, math_chatbot_problem:  What is %s ?, math_chatbot_text:  " % (session['student_login'], session['student_reasoning'], session['student_tries'], problem_df['problem'][0]))
+    correct_answer_message = ""
+    if session['answer_already_correct']:
+      correct_answer_message = "One of the answers you gave was correct!"
+    return "The problem was:  %s.  Your problem answer was:  %s.  Your problem reasoning was:  %s.  %s %s" \
+           % (problem_df['problem'][0], session['student_answer'], session['student_reasoning'], student_reasoning_relevance_text, correct_answer_message), ""
 
-  session['state_machine_state'] = 3
-  session['student_tries'] = 1
-  logging.info("student_login:  %s, get_student_reasoning_2() D:  Student Reasoning:  %s, Student Tries:  %s, math_chatbot_problem:  Your answer %s was correct!, math_chatbot_text:  Please add other reasoning for your answer to this problem." % (session['student_login'], session['student_reasoning'], session['student_tries'], session['student_answer']))
-  return "Your answer %s was correct!" % session['student_answer'], "Please add other reasoning for your answer to this problem."
+  leading_question_from_chatgpt = ""
+  if not student_answer_is_correct:
+    leading_question_from_chatgpt = chatgpt_api_supplies_leading_question(problem_df, session['student_answer'],
+                                                                          session['student_reasoning'],
+                                                                          session['num_candidate_answers'])
 
+  session['state_machine_state'] = 1
+  logging.info("student_login:  %s, get_answer_and_reasoning_1() A:  Student Reasoning:  %s, Student Tries:  %s, math_chatbot_problem:  What is %s ?, math_chatbot_text:  Clue:  %s" % (session['student_login'], session['student_reasoning'], session['student_tries'], problem_df['problem'][0], student_reasoning_relevance_text + leading_question_from_chatgpt))
+  if student_answer_is_correct:
+    logging.info("student_login:  %s, get_answer_and_reasoning_1() B:  Your answer %s was correct!." % (session['student_login'], session['student_answer']))
 
-def check_student_reasoning_3(param_math_string_df, student_response):
+  secondary_text = ""
+  if (leading_question_from_chatgpt != "" or student_reasoning_relevance_text != ""):
+    secondary_text = "Clue:  " + student_reasoning_relevance_text + leading_question_from_chatgpt
 
-  student_reasoning = student_response
-  session['student_tries'] += 1
-
-  if student_reasoning_is_relevant_to_problem(session['text_attributes_from_problem'], student_reasoning):
-    session['math_string_problem_index'] += 1
-    if session['math_string_problem_index'] >= len(param_math_string_df.problems[0]):
-      session['math_string_df_index'] += 1
-      session['math_string_problem_index'] = 0
-    session['state_machine_state'] = 0
-    session['student_tries'] = -1
-    logging.info("student_login:  %s, check_student_reasoning_3() A:  Student Reasoning:  %s, Student Tries:  %s, math_chatbot_problem:  You said:  %s, math_chatbot_text:  Importantly, your reasoning was along the lines of what the teacher was looking for." % (session['student_login'], session['student_reasoning'], session['student_tries'], session['student_reasoning']))
-    return "You said:  %s" % student_reasoning, "Importantly, your reasoning was along the lines of what the teacher was looking for."
-
-  if session['student_tries'] < session['retry_max_times']:
-    if DEBUG_LEVEL > 0:
-      print("session['student_tries']:  %d, session['retry_max_times']:  %d, session['text_attributes_from_problem']:  %s, student_reasoning:  %s" % (session['student_tries'], session['retry_max_times'], session['text_attributes_from_problem'], student_reasoning))
-
-    if not student_reasoning_is_relevant_to_problem(session['text_attributes_from_problem'], student_reasoning):
-      session['state_machine_state'] = 3
-      logging.info("student_login:  %s, check_student_reasoning_3() B:  Student Reasoning:  %s, Student Tries:  %s, math_chatbot_problem:  You said:  %s, math_chatbot_text:  Please add other reasoning for your answer to this problem." % (session['student_login'], session['student_reasoning'], session['student_tries'], session['student_reasoning']))
-      return "You said:  %s" % student_reasoning, "Please add other reasoning for your answer to this problem."
-
-  session['math_string_problem_index'] += 1
-  if session['math_string_problem_index'] >= len(param_math_string_df.problems[0]):
-    session['math_string_df_index'] += 1
-    session['math_string_problem_index'] = 0
-  session['state_machine_state'] = 0
-  session['student_tries'] = -1
-  logging.info("student_login:  %s, check_student_reasoning_3() C:  Student Reasoning:  %s, Student Tries:  %s, math_chatbot_problem:  , math_chatbot_text:  " % (session['student_login'], session['student_reasoning'], session['student_tries']))
-  return "", ""
+  return "Your problem answer was:  %s.  Your problem reasoning was:  %s.  Let's get more answers and reasoning.  What is %s, and what is your reasoning ? " \
+         % (session['student_answer'], session['student_reasoning'], problem_df['problem'][0]), secondary_text
 
 
 def get_problem_df(param_math_string_df):

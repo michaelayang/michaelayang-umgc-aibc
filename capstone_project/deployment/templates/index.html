@@ -31,8 +31,12 @@
       {% if show_student_response %}
         <form id="taskForm" method="POST" action="/">
           <div>
-            <label for="values">Student Response:</label>
-            <input type="text" name="student_response" required>
+            <label for="values">Student Answer:</label>
+            <input type="text" name="student_answer" required>
+          </div>
+          <div>
+            <label for="values">Student Reasoning:</label>
+            <input type="text" name="student_reasoning" required>
           </div>
           <button type="submit">Submit Response</button>
         </form>
