@@ -76,9 +76,8 @@ def evaluate_one_number_talk_string(number_talk_string_df, chatgpt_output_correl
   if DEBUG_LEVEL > 0:
     print("correct_answer_from_teacher:  %s" % correct_answer_from_teacher)
 
-  answer_good_enough = False
   student_tries = 0
-  while not answer_good_enough and student_tries < retry_max_times:
+  while student_tries < retry_max_times:
     if 'instructions' in number_talk_string_df.keys():
       instructions = number_talk_string_df.instructions[0]
       print(instructions)
@@ -88,7 +87,7 @@ def evaluate_one_number_talk_string(number_talk_string_df, chatgpt_output_correl
       student_answer = "Something around like " + correct_answer_from_teacher + " but not exactly ?"
 
     if DEBUG_LEVEL < EVALUATION_DEBUG_LEVEL:
-      student_answer = input("What is %s ?" % problem_df['problem'][0])
+      student_answer = input("What is %s, and what is your reasoning ?" % problem_df['problem'][0])
 
     # ---------------------------------------------------------------------------
     # The following fulfills bullet point 3(c) in the block comment above.
@@ -157,24 +156,19 @@ def evaluate_one_number_talk_string(number_talk_string_df, chatgpt_output_correl
         print("For this one problem %s, student_answer %s, text_attributes %s, and chatgpt output %s, this is a performance score of %s %%" \
               % (last_math_problem_in_string, student_reasoning, text_attributes_from_problem, leading_question_from_chatgpt, (chatgpt_output_correlation_distance/perfect_correlation_distance)*100.0))
 
-      print("Let's try to think of another answer to this problem.")
       if student_reasoning_is_relevant_to_problem(text_attributes_from_problem, student_reasoning):
-        print("Note: The reasoning you have provided was actually already along the lines of what the teacher was looking for.")
+        print("Note: The reasoning you have provided was actually along the lines of what the teacher was looking for.")
+
     else:
-      print("Your answer was correct!")
-      answer_good_enough = True
       student_tries = 0 # Since the student has given a correct answer, now allow the student a full set of tries to create good reasoning now.
 
-      reasoning_good_enough = False
-      while not reasoning_good_enough and student_tries < retry_max_times:
-        if student_reasoning_is_relevant_to_problem(text_attributes_from_problem, student_reasoning):
-          print("Importantly, your reasoning was along the lines of what the teacher was looking for.")
-          reasoning_good_enough = True
-        else:
-          if DEBUG_LEVEL < EVALUATION_DEBUG_LEVEL:
-            student_reasoning = input("Please add other reasoning for your answer to this problem.")
-            previous_student_reasoning.append(student_reasoning)
-          student_tries += 1
+    print("Let's keep giving more answers and reasoning to this problem.")
+
+    if student_reasoning_is_relevant_to_problem(text_attributes_from_problem, student_reasoning):
+      print("Importantly, your reasoning was along the lines of what the teacher was looking for.")
+      reasoning_good_enough = True
+
+      previous_student_reasoning.append(student_reasoning)
 
     if DEBUG_LEVEL > 0:
       print("previous_student_reasoning:  %s" % previous_student_reasoning)
