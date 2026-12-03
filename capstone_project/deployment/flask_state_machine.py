@@ -278,7 +278,7 @@ def get_answer_and_reasoning_1(param_math_string_df, student_answer, student_rea
 
   if student_answer_is_correct and not session['answer_already_correct']:
     session['answer_already_correct'] = True
-    session['student_tries'] = 0
+    session['student_tries'] = 1
 
   if session['student_tries'] >= session['retry_max_times']:
     session['state_machine_state'] = 0
