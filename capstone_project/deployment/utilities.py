@@ -262,6 +262,8 @@ def chatgpt_api_supplies_leading_question(problem_df, student_answer, student_re
   elif DEBUG_LEVEL > 0 and DEBUG_LEVEL < EVALUATION_DEBUG_LEVEL:
     time.sleep(5)
 
+  response_output = replace_latex_math_with_html_special_characters(response_output)
+
   chatgpt_feedback_list = re.split(r'[0-9]+\.[ \t]+', response_output)
   if len(chatgpt_feedback_list) > 0:
     chatgpt_feedback_list = chatgpt_feedback_list[1:]
@@ -273,6 +275,26 @@ def chatgpt_api_supplies_leading_question(problem_df, student_answer, student_re
     print("best_chatgpt_feedback:  %s" % best_chatgpt_feedback)
 
   return best_chatgpt_feedback
+
+
+def replace_latex_math_with_html_special_characters(response_output):
+  response_output = re.sub("\(", "&lpar;", response_output)
+  response_output = re.sub("\)", "&rpar;", response_output)
+  response_output = re.sub(" div ", " &div; ", response_output)
+  response_output = re.sub(" times ", " &times; ", response_output)
+
+  response_output = replace_latex_fraction_with_html_special_characters(response_output)
+
+  return response_output
+
+
+def replace_latex_fraction_with_html_special_characters(response_output):
+  response_output = re.sub(r"\\frac\{[0-9\.]+\}", lambda m: f"FRAC{m.group(0)}FRAC_NUMERATOR", response_output)
+  response_output = re.sub(r"FRAC\\frac\{", "<sup>", response_output)
+  response_output = re.sub(r"FRAC_NUMERATOR[^\}]+\}", lambda m: f"{m.group(0)}FRAC_DENOMINATOR", response_output)
+  response_output = re.sub(r"\}FRAC_NUMERATOR\{", "</sup>&frasl;<sub>", response_output)
+  response_output = re.sub(r"\}FRAC_DENOMINATOR", "</sub>", response_output)
+  return response_output
 
 
 def justify_current_problem_solution_with_answers_to_previous_problems(math_problems):

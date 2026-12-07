@@ -9,7 +9,7 @@
     <div class="math_chatbot_login">
         {% if math_chatbot_login %}
           <form method="POST" action="/login">
-            <div>
+            <div class="math-chatbot-text">
               <label for="values">Student Login:</label>
               <input type="text" name="student_login" required>
             </div>
@@ -17,24 +17,24 @@
           </form>
         {% endif %}
     </div>
-    <div class="math-chatbot-problem">
+    <div class="math-chatbot-text">
         {% if math_chatbot_problem %}
-            <label>{{ math_chatbot_problem }}</label>
+            <label>{{ math_chatbot_problem | safe }}</label>
         {% endif %}
     </div>
     <div class="math-chatbot-text">
         {% if math_chatbot_text %}
-            <label>{{ math_chatbot_text }}</label>
+            <label>{{ math_chatbot_text | safe }}</label>
         {% endif %}
     </div>
-    <div class="student-input">
+    <div class="math-chatbot-text">
       {% if show_student_response %}
         <form id="taskForm" method="POST" action="/">
-          <div>
+          <div class="math-chatbot-text">
             <label for="values">Student Answer:</label>
             <input type="text" name="student_answer" required>
           </div>
-          <div>
+          <div class="math-chatbot-text">
             <label for="values">Student Reasoning:</label>
             <input type="text" name="student_reasoning" required>
           </div>
@@ -47,9 +47,9 @@
         </form>
       {% endif %}
     </div class="student-input">
-    <div class="math-chatbot-supplementary-text">
+    <div class="math-chatbot-text">
         {% if math_chatbot_supplementary_text %}
-            <label>{{ math_chatbot_supplementary_text }}</label>
+            <label>{{ math_chatbot_supplementary_text | safe }}</label>
         {% endif %}
     </div>
     <div id="loadingGraphic" class="loading-graphic">
