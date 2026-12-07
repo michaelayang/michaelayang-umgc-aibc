@@ -241,15 +241,15 @@ def chatgpt_api_supplies_leading_question(problem_df, student_answer, student_re
   if DEBUG_LEVEL > 0:
     print("Question giving to ChatGPT:  %s" % leading_question_prompt)
 
-  response_output = "1. If (996 div 4) meant 4 equal groups, would each group having 6 make a total of (4 times 6)? Is that total close to 996?" \
-                    "2. Since (1000 div 4 = 250), and 996 is 4 less than 1000, how much less should each group get when we split 996 into 4 equal groups?" \
-                    "3. Can we write (996) as (1000 - 4)? Then what would ((1000 - 4) div 4) become using the distributive property?" \
-                    "4. What is (1000 div 4), and what is (4 div 4)? So what should ((1000 div 4) - (4 div 4)) be?" \
+  response_output = "1. If (996 \\div 4) meant 4 equal groups, would each group having 6 make a total of (4 \\times 6)? Is that total close to 996?" \
+                    "2. Since (1000 \\div 4 = 250), and 996 is 4 less than 1000, how much less should each group get when we split 996 into 4 equal groups?" \
+                    "3. Can we write (996) as (1000 - 4)? Then what would ((1000 - 4) \\div 4) become using the distributive property?" \
+                    "4. What is (1000 \\div 4), and what is (4 \\div 4)? So what should ((1000 \\div 4) - (4 \\div 4)) be?" \
                     "5. When you added (9 + 9 + 6), did you keep the place values of 996, where the first 9 means 900 and the second 9 means 90?" \
                     "6. Is (996) the same number as (9 + 9 + 6), or is (996 = 900 + 90 + 6)? How does that change the division?" \
-                    "7. If (24 div 4 = 6), what number are we dividing there: 24 or 996? Are those the same amount?" \
-                    "8. Could adding the digits tell us something about divisibility, but not the actual answer to (996 div 4)? How could we check the actual quotient?" \
-                    "9. If each group had 249, what would (249 times 4) give? How does that help check (996 div 4)?" \
+                    "7. If (24 \\div 4 = 6), what number are we dividing there: 24 or 996? Are those the same amount?" \
+                    "8. Could adding the digits tell us something about divisibility, but not the actual answer to (996 \\div 4)? How could we check the actual quotient?" \
+                    "9. If each group had 249, what would (249 \\times 4) give? How does that help check (996 \\div 4)?" \
                     "10. Can we split (996) into parts that are easy to divide by 4, like (800 + 196) or (1000 - 4), and divide each part correctly?"
 
   if CONNECT_TO_CHATGPT_API:
@@ -278,10 +278,12 @@ def chatgpt_api_supplies_leading_question(problem_df, student_answer, student_re
 
 
 def replace_latex_math_with_html_special_characters(response_output):
-  response_output = re.sub("\(", "&lpar;", response_output)
-  response_output = re.sub("\)", "&rpar;", response_output)
-  response_output = re.sub(" div ", " &div; ", response_output)
-  response_output = re.sub(" times ", " &times; ", response_output)
+  response_output = re.sub(r"\\\(", "&lpar;", response_output)
+  response_output = re.sub(r"\\\)", "&rpar;", response_output)
+  response_output = re.sub(r" \\div ", " &div; ", response_output)
+  response_output = re.sub(r" \\times ", " &times; ", response_output)
+  response_output = re.sub(r" \\approx ", " &asymp; ", response_output)
+  response_output = re.sub(r"\\ldots", "&amp;hellip;", response_output)
 
   response_output = replace_latex_fraction_with_html_special_characters(response_output)
 
@@ -289,11 +291,21 @@ def replace_latex_math_with_html_special_characters(response_output):
 
 
 def replace_latex_fraction_with_html_special_characters(response_output):
+  response_output = normalize_latex_fraction(response_output)
+
   response_output = re.sub(r"\\frac\{[0-9\.]+\}", lambda m: f"FRAC{m.group(0)}FRAC_NUMERATOR", response_output)
   response_output = re.sub(r"FRAC\\frac\{", "<sup>", response_output)
   response_output = re.sub(r"FRAC_NUMERATOR[^\}]+\}", lambda m: f"{m.group(0)}FRAC_DENOMINATOR", response_output)
   response_output = re.sub(r"\}FRAC_NUMERATOR\{", "</sup>&frasl;<sub>", response_output)
   response_output = re.sub(r"\}FRAC_DENOMINATOR", "</sub>", response_output)
+  return response_output
+
+
+def normalize_latex_fraction(response_output):
+  response_output = re.sub(r"\\frac[0-9][0-9]", lambda m: "FRAC" + f"{m.group(0)}" + "}", response_output)
+  response_output = re.sub(r"FRAC\\frac", lambda m: f"{m.group(0)}" + "{", response_output)
+  response_output = re.sub(r"FRAC\\frac\{[0-9]", lambda m: f"{m.group(0)}" + "}{", response_output)
+  response_output = re.sub(r"FRAC\\frac", "\\\\frac", response_output)
   return response_output
 
 
