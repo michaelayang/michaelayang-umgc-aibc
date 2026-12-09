@@ -85,6 +85,9 @@ def index():
       show_next_problem_button = True
       session['student_tries'] = 0
 
+    else:
+      math_chatbot_supplementary_text = create_appropriate_next_sentence_from_previous_text(session['previous_student_reasoning'])
+
   if request.method == 'GET':
     if not 'initialized' in session:
       initialize_to_login_state()
@@ -217,6 +220,7 @@ def request_answer_and_reasoning_0(param_math_string_df):
   session['num_candidate_answers'] = int(param_math_string_df.num_candidate_answers[0])
   session['retry_max_times'] = int(param_math_string_df.retry_max_times[0])
   session['answer_already_correct'] = False
+  session['previous_student_reasoning'] = ""
 
   session['state_machine_state'] = 1
 
@@ -236,6 +240,7 @@ def get_answer_and_reasoning_1(param_math_string_df, student_answer, student_rea
   session['state_machine_state'] = 2
   session['student_answer'] = student_answer
   session['student_reasoning'] = student_reasoning
+  session['previous_student_reasoning'] += (student_reasoning + ".  ")
   session['text_attributes_from_problem'] = get_text_attributes_from_problem(problem_df)
 
   session['student_tries'] += 1
@@ -323,4 +328,17 @@ def get_problem_df(param_math_string_df):
   problem_df = pd.DataFrame({key: pd.Series(value) for key, value in math_problem.items()})
 
   return problem_df
+
+def create_appropriate_next_sentence_from_previous_text(previous_reasoning_text):
+  # Add a next-word-predictor kind of sentence based upon previous_reasoning_text,
+  # probably using a deep learning model trained on math conversations such as at:
+  #
+  # Training data for such a model could be the fields "question" and "conversation" (for X)
+  # and "self-correctness" (for y) in the math conversation dataset at:
+  #   https://github.com/eth-nlped/mathdial
+
+  #if DEBUG_LEVEL > 0:
+  #  return "Insert some useful informal conversation text here, based upon previous_reasoning_text:  %s." % previous_reasoning_text
+
+  return ""
 
