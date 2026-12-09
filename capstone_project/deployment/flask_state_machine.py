@@ -7,7 +7,7 @@ import pandas as pd
 
 from common import CONNECT_TO_CHATGPT_API, DEBUG_LEVEL, math_string_dfs
 from utilities import get_text_attributes_from_problem, chatgpt_api_supplies_leading_question, \
-     student_reasoning_is_relevant_to_problem
+  student_reasoning_is_relevant_to_problem, create_appropriate_next_sentence_from_previous_text
 import llm_interfaces
 
 # Note:  Python logging output is automatically
@@ -328,17 +328,4 @@ def get_problem_df(param_math_string_df):
   problem_df = pd.DataFrame({key: pd.Series(value) for key, value in math_problem.items()})
 
   return problem_df
-
-def create_appropriate_next_sentence_from_previous_text(previous_reasoning_text):
-  # Add a next-word-predictor kind of sentence based upon previous_reasoning_text,
-  # probably using a deep learning model trained on math conversations such as at:
-  #
-  # Training data for such a model could be the fields "question" and "conversation" (for X)
-  # and "self-correctness" (for y) in the math conversation dataset at:
-  #   https://github.com/eth-nlped/mathdial
-
-  #if DEBUG_LEVEL > 0:
-  #  return "Insert some useful informal conversation text here, based upon previous_reasoning_text:  %s." % previous_reasoning_text
-
-  return ""
 
