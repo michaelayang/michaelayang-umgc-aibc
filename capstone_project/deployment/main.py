@@ -1,7 +1,8 @@
 from pathlib import Path
 import pandas as pd
 
-from common import EVALUATION_DEBUG_LEVEL, DEBUG_LEVEL, math_string_dfs
+from common import ORDINARY_INTERACTIVE_MODE, BATCH_MODE, RUNNING_MODE, EVALUATION_ON, \
+                   DEBUG_LEVEL, math_string_dfs
 from evaluation import execute_evaluation
 from flask_state_machine import run_state_machine
 from llm_interfaces import initialize_llm_apis
@@ -123,7 +124,7 @@ def execute_main():
   initialize_llm_apis()
 
   # The following code executes an interactive session with a user of this math bot
-  if DEBUG_LEVEL < EVALUATION_DEBUG_LEVEL:
+  if RUNNING_MODE == ORDINARY_INTERACTIVE_MODE:
     if __name__ == '__main__':
       run_state_machine(math_string_dfs)
     return

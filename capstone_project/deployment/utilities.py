@@ -3,8 +3,9 @@ from parse import parse
 import pandas as pd
 import re
 
-from common import CONNECT_TO_CHATGPT_API, CONNECT_TO_GEMINI_API, REASONING_THRESHOLD, EVALUATION_DEBUG_LEVEL, \
-  DEBUG_LEVEL
+from common import CONNECT_TO_CHATGPT_API, CONNECT_TO_GEMINI_API, REASONING_THRESHOLD, \
+                   ORDINARY_INTERACTIVE_MODE, BATCH_MODE, RUNNING_MODE, EVALUATION_ON, \
+                   DEBUG_LEVEL
 import llm_interfaces
 
 
@@ -259,7 +260,7 @@ def chatgpt_api_supplies_leading_question(problem_df, student_answer, student_re
                                                     )
     response_output = local_response.output_text
 
-  elif DEBUG_LEVEL > 0 and DEBUG_LEVEL < EVALUATION_DEBUG_LEVEL:
+  elif RUNNING_MODE == ORDINARY_INTERACTIVE_MODE and CONNECT_TO_CHATGPT_API == False:
     time.sleep(5)
 
   response_output = replace_latex_math_with_html_special_characters(response_output)

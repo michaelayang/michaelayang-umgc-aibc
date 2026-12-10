@@ -237,7 +237,7 @@ def get_answer_and_reasoning_1(param_math_string_df, student_answer, student_rea
 
   problem_df = get_problem_df(param_math_string_df)
 
-  session['state_machine_state'] = 2
+  session['state_machine_state'] = 1
   session['student_answer'] = student_answer
   session['student_reasoning'] = student_reasoning
   session['previous_student_reasoning'] += (student_reasoning + ".  ")
