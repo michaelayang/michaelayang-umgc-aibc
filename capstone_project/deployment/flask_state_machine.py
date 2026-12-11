@@ -3,11 +3,14 @@ from pyngrok import ngrok, conf
 from flask import Flask, render_template, request, session
 import threading
 import logging
+import numpy as np
 import pandas as pd
 
-from common import CONNECT_TO_CHATGPT_API, DEBUG_LEVEL, math_string_dfs
+from common import CONNECT_TO_CHATGPT_API, EVALUATION_ON, DEBUG_LEVEL, math_string_dfs
 from utilities import get_text_attributes_from_problem, chatgpt_api_supplies_leading_question, \
-  student_reasoning_is_relevant_to_problem, create_appropriate_next_sentence_from_previous_text
+                      student_reasoning_is_relevant_to_problem, \
+                      evaluate_performance_of_chatbot_generated_text, vector_tip_distance
+from next_sentence_generator import create_appropriate_next_sentence_from_previous_text
 import llm_interfaces
 
 # Note:  Python logging output is automatically
@@ -86,7 +89,9 @@ def index():
       session['student_tries'] = 0
 
     else:
-      math_chatbot_supplementary_text = create_appropriate_next_sentence_from_previous_text(session['previous_student_reasoning'])
+      math_chatbot_supplementary_text = create_appropriate_next_sentence_from_previous_text(session['student_answer'] + ". " + session['student_reasoning'] + ". " + session['previous_student_reasoning'] + ". " + session['text_attributes_from_problem'])
+      if EVALUATION_ON and math_chatbot_text.find("Clue:") != -1 and math_chatbot_supplementary_text != "":
+        evaluate_model_performance(math_string_dfs[math_string_index]['answer'][0], math_chatbot_supplementary_text)
 
   if request.method == 'GET':
     if not 'initialized' in session:
@@ -279,7 +284,7 @@ def get_answer_and_reasoning_1(param_math_string_df, student_answer, student_rea
 
   student_reasoning_relevance_text = ""
   if student_reasoning_is_relevant_to_problem(session['text_attributes_from_problem'], session['student_reasoning']):
-    student_reasoning_relevance_text = "Note: The reasoning you have provided was actually along the lines of what the teacher was looking for."
+    student_reasoning_relevance_text = "Note: The reasoning you have provided was actually along the lines of what the teacher was looking for.  "
 
   if student_answer_is_correct and not session['answer_already_correct']:
     session['answer_already_correct'] = True
@@ -305,6 +310,10 @@ def get_answer_and_reasoning_1(param_math_string_df, student_answer, student_rea
                                                                           session['student_reasoning'],
                                                                           session['num_candidate_answers'])
 
+    if EVALUATION_ON:
+      print(leading_question_from_chatgpt)
+      evaluate_model_performance(correct_answer_from_teacher, leading_question_from_chatgpt)
+
   session['state_machine_state'] = 1
   logging.info("student_login:  %s, get_answer_and_reasoning_1() A:  Student Reasoning:  %s, Student Tries:  %s, math_chatbot_problem:  What is %s ?, math_chatbot_text:  Clue:  %s" % (session['student_login'], session['student_reasoning'], session['student_tries'], problem_df['problem'][0], student_reasoning_relevance_text + leading_question_from_chatgpt))
   if student_answer_is_correct:
@@ -316,6 +325,37 @@ def get_answer_and_reasoning_1(param_math_string_df, student_answer, student_rea
 
   return "Your problem answer was:  %s.  Your problem reasoning was:  %s.  Let's get more answers and reasoning.  What is %s, and what is your reasoning ? " \
          % (session['student_answer'], session['student_reasoning'], problem_df['problem'][0]), secondary_text
+
+
+def evaluate_model_performance(correct_answer_from_teacher, mathbot_output_to_evaluate):
+  chatgpt_output_correlation_vector = np.array([0, 0, 0])
+  perfect_correlation_vector = np.array([0, 0, 0])
+
+  chatgpt_output_correlation_distance, chatgpt_output_correlation_vector, perfect_correlation_distance, perfect_correlation_vector = \
+    evaluate_performance_of_chatbot_generated_text(chatgpt_output_correlation_vector,
+                                                   correct_answer_from_teacher,
+                                                   mathbot_output_to_evaluate,
+                                                   perfect_correlation_vector,
+                                                   session['student_reasoning'],
+                                                   session['text_attributes_from_problem'])
+
+  perfect_correlation_distance = vector_tip_distance(perfect_correlation_vector, np.array([0, 0, 0]))
+
+  chatgpt_output_correlation_distance = perfect_correlation_distance - \
+                                        vector_tip_distance(chatgpt_output_correlation_vector,
+                                                            perfect_correlation_vector)
+
+  print(
+    "The distance between the tip of the chatgpt_output_correlation_overall vector and the perfect_correlation_vector is %f" % chatgpt_output_correlation_distance)
+  logging.info(
+    "student_login:  %s, The distance between the tip of the chatgpt_output_correlation vector %s and the perfect_correlation_vector %s is %f" % (session['student_login'], chatgpt_output_correlation_vector, perfect_correlation_vector, chatgpt_output_correlation_distance))
+  if perfect_correlation_distance != 0:
+    print("This is a performance score of %s %%" % (
+            (chatgpt_output_correlation_distance / perfect_correlation_distance) * 100.0))
+    logging.info(
+      "student_login:  %s, This is a performance score of %s %%" % (
+        session['student_login'],
+        (chatgpt_output_correlation_distance / perfect_correlation_distance) * 100.0))
 
 
 def get_problem_df(param_math_string_df):

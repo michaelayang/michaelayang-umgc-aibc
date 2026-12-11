@@ -32,6 +32,7 @@ COPY common.py  /app/.
 COPY evaluation.py  /app/.
 COPY flask_state_machine.py  /app/.
 COPY llm_interfaces.py  /app/.
+COPY next_sentence_generator.py /app/.
 COPY utilities.py /app/.
 COPY templates/index.html templates/.
 COPY static/styles.css static/.

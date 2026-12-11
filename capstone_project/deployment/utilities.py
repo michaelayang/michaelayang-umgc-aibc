@@ -1,11 +1,11 @@
 import time
 from parse import parse
+import numpy as np
 import pandas as pd
 import re
 
 from common import CONNECT_TO_CHATGPT_API, CONNECT_TO_GEMINI_API, REASONING_THRESHOLD, \
-                   ORDINARY_INTERACTIVE_MODE, BATCH_MODE, RUNNING_MODE, EVALUATION_ON, \
-                   DEBUG_LEVEL
+                   ORDINARY_INTERACTIVE_MODE, RUNNING_MODE, DEBUG_LEVEL
 import llm_interfaces
 
 
@@ -318,15 +318,37 @@ def justify_current_problem_solution_with_answers_to_previous_problems(math_prob
     return return_string
 
 
-def create_appropriate_next_sentence_from_previous_text(previous_reasoning_text):
-  # Add a next-word-predictor kind of sentence based upon previous_reasoning_text,
-  # probably using a deep learning model trained on math conversations.
-  #
-  # Training data for such a model could be the fields "question" and "conversation" (for X)
-  # and "self-correctness" (for y) in the math conversation dataset at:
-  #   https://github.com/eth-nlped/mathdial
+def evaluate_performance_of_chatbot_generated_text(chatgpt_output_correlation_vector,
+                                                   correct_answer_from_teacher,
+                                                   mathbot_output_to_evaluate,
+                                                   perfect_correlation_vector,
+                                                   student_reasoning,
+                                                   text_attributes_from_problem):
+  chatgpt_output_correlation_to_student_reasoning = ask_gemini_to_correlate_phrases_in_a_0_to_10_ranking(
+    student_reasoning, mathbot_output_to_evaluate)
+  chatgpt_output_correlation_to_correct_answer = ask_gemini_to_correlate_phrases_in_a_0_to_10_ranking(
+    correct_answer_from_teacher, mathbot_output_to_evaluate)
+  chatgpt_output_correlation_to_related_properties = ask_gemini_to_correlate_phrases_in_a_0_to_10_ranking(
+    text_attributes_from_problem, mathbot_output_to_evaluate)
 
-  #if DEBUG_LEVEL > 0:
-  #  return "Insert some useful informal conversation text here, based upon previous_reasoning_text:  %s." % previous_reasoning_text
+  perfect_correlation_vector = perfect_correlation_vector + np.array([1, 1, 1])
+  chatgpt_output_correlation_vector = chatgpt_output_correlation_vector + \
+                                      np.array([chatgpt_output_correlation_to_student_reasoning / 10.0,
+                                                chatgpt_output_correlation_to_correct_answer / 10.0,
+                                                chatgpt_output_correlation_to_related_properties / 10.0])
 
-  return ""
+  perfect_correlation_distance = vector_tip_distance(np.array([1, 1, 1]), np.array([0, 0, 0]))
+
+  chatgpt_output_correlation_distance = perfect_correlation_distance - \
+                                        vector_tip_distance(np.array(
+                                          [chatgpt_output_correlation_to_student_reasoning / 10.0,
+                                           chatgpt_output_correlation_to_correct_answer / 10.0,
+                                           chatgpt_output_correlation_to_related_properties / 10.0]),
+                                                            np.array([1, 1, 1]))
+  return chatgpt_output_correlation_distance, chatgpt_output_correlation_vector, perfect_correlation_distance, perfect_correlation_vector
+
+
+def vector_tip_distance(vector0, vector1):
+  return np.sqrt((vector1[0] - vector0[0])**2 + \
+                 (vector1[1] - vector0[1])**2 + \
+                 (vector1[2] - vector0[2])**2)

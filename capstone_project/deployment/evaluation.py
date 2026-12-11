@@ -1,10 +1,11 @@
-from common import CONNECT_TO_CHATGPT_API, ORDINARY_INTERACTIVE_MODE, BATCH_MODE, RUNNING_MODE, \
-                   EVALUATION_ON, DEBUG_LEVEL, VAGUE_WRONG_ANSWER, \
+from common import CONNECT_TO_CHATGPT_API, DEBUG_LEVEL, VAGUE_WRONG_ANSWER, \
                    VAGUE_WRONG_REASONING, CONTROL_RUN
 from utilities import justify_current_problem_solution_with_answers_to_previous_problems, \
-    get_text_attributes_from_problem, chatgpt_api_supplies_leading_question, \
-    ask_gemini_to_correlate_phrases_in_a_0_to_10_ranking, student_reasoning_is_relevant_to_problem, \
-    create_appropriate_next_sentence_from_previous_text
+  get_text_attributes_from_problem, chatgpt_api_supplies_leading_question, \
+  student_reasoning_is_relevant_to_problem, \
+  evaluate_performance_of_chatbot_generated_text, \
+  vector_tip_distance
+from next_sentence_generator import create_appropriate_next_sentence_from_previous_text
 import llm_interfaces
 
 import numpy as np
@@ -128,22 +129,12 @@ def evaluate_one_number_talk_string(number_talk_string_df, chatgpt_output_correl
     text_attributes_from_problem = get_text_attributes_from_problem(problem_df)
 
     mathbot_output_to_evaluate = chatgpt_api_supplies_leading_question(problem_df, student_answer, student_reasoning, num_candidate_answers)
-    mathbot_output_to_evaluate.join(create_appropriate_next_sentence_from_previous_text(previous_student_reasoning))
+    mathbot_output_to_evaluate += (".  " + create_appropriate_next_sentence_from_previous_text(student_answer + ". " + student_reasoning + ". " + " ".join(previous_student_reasoning) + ". " + text_attributes_from_problem))
     print(mathbot_output_to_evaluate)
 
-    chatgpt_output_correlation_to_student_reasoning = ask_gemini_to_correlate_phrases_in_a_0_to_10_ranking(student_reasoning, mathbot_output_to_evaluate)
-    chatgpt_output_correlation_to_correct_answer = ask_gemini_to_correlate_phrases_in_a_0_to_10_ranking(correct_answer_from_teacher, mathbot_output_to_evaluate)
-    chatgpt_output_correlation_to_related_properties = ask_gemini_to_correlate_phrases_in_a_0_to_10_ranking(text_attributes_from_problem, mathbot_output_to_evaluate)
-
-    perfect_correlation_vector = perfect_correlation_vector + np.array([1, 1, 1])
-    chatgpt_output_correlation_vector = chatgpt_output_correlation_vector + \
-                                          np.array([chatgpt_output_correlation_to_student_reasoning/10.0, chatgpt_output_correlation_to_correct_answer/10.0, chatgpt_output_correlation_to_related_properties/10.0])
-
-    perfect_correlation_distance = vector_tip_distance(np.array([1, 1, 1]), np.array([0, 0, 0]))
-
-    chatgpt_output_correlation_distance = perfect_correlation_distance - \
-                                          vector_tip_distance(np.array([chatgpt_output_correlation_to_student_reasoning/10.0, chatgpt_output_correlation_to_correct_answer/10.0, chatgpt_output_correlation_to_related_properties/10.0]),
-                                                              np.array([1, 1, 1]))
+    chatgpt_output_correlation_distance, chatgpt_output_correlation_vector, perfect_correlation_distance, perfect_correlation_vector = evaluate_performance_of_chatbot_generated_text(
+      chatgpt_output_correlation_vector, correct_answer_from_teacher, mathbot_output_to_evaluate,
+      perfect_correlation_vector, student_reasoning, text_attributes_from_problem)
 
     print("For this one problem, the distance between the tip of the chatgpt_output_correlation_overall vector and the perfect_correlation_vector is %f" % chatgpt_output_correlation_distance)
     print("For this one problem %s, student_answer %s, text_attributes %s, and bot output %s, this is a performance score of %s %%" \
@@ -169,7 +160,3 @@ def evaluate_one_number_talk_string(number_talk_string_df, chatgpt_output_correl
   return chatgpt_output_correlation_vector, perfect_correlation_vector
 
 
-def vector_tip_distance(vector0, vector1):
-  return np.sqrt((vector1[0] - vector0[0])**2 + \
-                 (vector1[1] - vector0[1])**2 + \
-                 (vector1[2] - vector0[2])**2)
