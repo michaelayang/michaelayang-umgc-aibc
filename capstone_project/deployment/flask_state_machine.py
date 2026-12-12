@@ -91,7 +91,7 @@ def index():
     else:
       math_chatbot_supplementary_text = create_appropriate_next_sentence_from_previous_text(session['student_answer'] + ". " + session['student_reasoning'] + ". " + session['previous_student_reasoning'] + ". " + session['text_attributes_from_problem'])
       if EVALUATION_ON and math_chatbot_text.find("Clue:") != -1 and math_chatbot_supplementary_text != "":
-        evaluate_model_performance(math_string_dfs[math_string_index]['answer'][0], math_chatbot_supplementary_text)
+        evaluate_model_performance(get_problem_df(math_string_dfs[math_string_index])['answer'][0], math_chatbot_supplementary_text)
 
   if request.method == 'GET':
     if not 'initialized' in session:
