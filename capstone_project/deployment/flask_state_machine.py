@@ -328,6 +328,11 @@ def get_answer_and_reasoning_1(param_math_string_df, student_answer, student_rea
 
 
 def evaluate_model_performance(correct_answer_from_teacher, mathbot_output_to_evaluate):
+
+  if DEBUG_LEVEL > 0:
+    print("Evaluating the math bot output text %s against correct_answer_from_teacher %s, student_resaoning of %s, and text_attributes_from_problem of %s" % (mathbot_output_to_evaluate, correct_answer_from_teacher, session['student_reasoning'], session['text_attributes_from_problem']))
+  logging.info("Evaluating the math bot output text %s against correct_answer_from_teacher %s, student_resaoning of %s, and text_attributes_from_problem of %s" % (mathbot_output_to_evaluate, correct_answer_from_teacher, session['student_reasoning'], session['text_attributes_from_problem']))
+
   chatgpt_output_correlation_vector = np.array([0, 0, 0])
   perfect_correlation_vector = np.array([0, 0, 0])
 
