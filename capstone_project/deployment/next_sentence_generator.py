@@ -11,7 +11,7 @@
 #     GNU General Public License for details.
 #
 #     For further details, please see the README.md file included
-#     with this software.
+#     with this software at deployment/README.md.
 
 def create_appropriate_next_sentence_from_previous_text(previous_reasoning_text):
   # Add a next-word-predictor kind of sentence based upon previous_reasoning_text,

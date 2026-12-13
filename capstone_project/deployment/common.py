@@ -11,7 +11,7 @@
 #     GNU General Public License for details.
 #
 #     For further details, please see the README.md file included
-#     with this software.
+#     with this software at deployment/README.md.
 
 CONNECT_TO_CHATGPT_API = True
 CONNECT_TO_GEMINI_API = False

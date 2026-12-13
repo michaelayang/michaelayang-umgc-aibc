@@ -11,7 +11,7 @@
 #     GNU General Public License for details.
 #
 #     For further details, please see the README.md file included
-#     with this software.
+#     with this software at deployment/README.md.
 
 from common import CONNECT_TO_CHATGPT_API, DEBUG_LEVEL, VAGUE_WRONG_ANSWER, \
                    VAGUE_WRONG_REASONING, CONTROL_RUN
