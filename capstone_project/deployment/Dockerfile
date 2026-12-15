@@ -38,7 +38,17 @@ COPY templates/index.html templates/.
 COPY static/styles.css static/.
 COPY static/arithmetic-symbols-spinner.png static/.
 COPY MYangAICapstoneProjectUMGCPrototypeInput.json .
+#COPY MYangAICapstoneProjectUMGCForEvaluationString0.json .
+#COPY MYangAICapstoneProjectUMGCForEvaluationString1.json .
+#COPY MYangAICapstoneProjectUMGCForEvaluationString2.json .
+#COPY MYangAICapstoneProjectUMGCForEvaluationString3.json .
+#COPY MYangAICapstoneProjectUMGCForEvaluationString4.json .
 COPY MYangAICapstoneProjectUMGCForEvaluationString5.json .
+#COPY MYangAICapstoneProjectUMGCForEvaluationString6.json .
+#COPY MYangAICapstoneProjectUMGCForEvaluationString7.json .
+#COPY MYangAICapstoneProjectUMGCForEvaluationString8.json .
+#COPY MYangAICapstoneProjectUMGCForEvaluationString9.json .
+#COPY MYangAICapstoneProjectUMGCForEvaluationString10.json .
 
 # Make port 5000 available to the world outside this container
 EXPOSE 5000
