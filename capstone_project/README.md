@@ -1,4 +1,7 @@
-# michaelayang-umgc-aibc/capstone_project/deployment
+# michaelayang-umgc-aibc/capstone_project
+
+Summary documentation for the MYang UMGC AI bootcamp arithemetic chat bot is here:
+https://github.com/michaelayang/michaelayang-umgc-aibc/blob/main/capstone_project/design_docs/UMGC-AI-Bootcamp-Final-Capstone-Submission-MYang.pdf
 
 This arithmetic math chatbot can be run using two methods, from the command-line:
 
@@ -6,38 +9,40 @@ This arithmetic math chatbot can be run using two methods, from the command-line
 
 From a script setting up kubernetes:
 
-> cd ~/michaelayang-umgc-aibc/capstone_project/deployment
-> ./run_k8s.sh
-
-Before running, please add a section such as the following to the front of k8s-manifest.yaml:
-
-apiVersion: v1
-kind: Secret
-metadata:
-  name: app-key-secret
-type: Opaque
-data:
-  OPENAI_API_KEY:  [ base64-encoded API key for OpenAI, which one gets from:  echo -n '[un-encoded OPENAI_API_KEY]' | base64  ]
-  GEMINI_API_KEY:  [ base64-encoded API key for Gemini ]
-  APP_SECRET_KEY:  [ base64-encoded API key for app ]
-  NGROK_AUTHTOKEN:  [ base64-encoded authtoken for ngrok ]
-
----
+> [!NOTE]
+> > cd ~/michaelayang-umgc-aibc/capstone_project/deployment
+> > ./run_k8s.sh
+> 
+> Before running, please add a section such as the following to the front of k8s-manifest.yaml:
+> 
+> apiVersion: v1
+> kind: Secret
+> metadata:
+>   name: app-key-secret
+> type: Opaque
+> data:
+>   OPENAI_API_KEY:  [ base64-encoded API key for OpenAI, which one gets from:  echo -n '[un-encoded OPENAI_API_KEY]' | base64  ]
+>   GEMINI_API_KEY:  [ base64-encoded API key for Gemini ]
+>   APP_SECRET_KEY:  [ base64-encoded API key for app ]
+>   NGROK_AUTHTOKEN:  [ base64-encoded authtoken for ngrok ]
+> 
+> ---
 
 ----------------------------------------------------------------------------------
 
 From a raw Docker container:
 
-> cd ~/michaelayang-umgc-aibc/capstone_project/deployment
-> ./run_docker.sh
-
-Before running, please add a section such as the following after the WORKDIR setups in Dockerfile:
-
-# Setup necessary ENV variables
-ENV OPENAI_API_KEY=[ unencoded (plain) API key for OpenAI ]
-ENV GEMINI_API_KEY=[ unencoded (plain) API key for Gemini ]
-ENV APP_SECRET_KEY=[ unencoded (plain) API key for app ]
-ENV NGROK_AUTHTOKEN=[ unencoded (plain) authtoken for ngrok ]
+> [!NOTE]
+> > cd ~/michaelayang-umgc-aibc/capstone_project/deployment
+> > ./run_docker.sh
+> 
+> Before running, please add a section such as the following after the WORKDIR setups in Dockerfile:
+> 
+> # Setup necessary ENV variables
+> ENV OPENAI_API_KEY=[ unencoded (plain) API key for OpenAI ]
+> ENV GEMINI_API_KEY=[ unencoded (plain) API key for Gemini ]
+> ENV APP_SECRET_KEY=[ unencoded (plain) API key for app ]
+> ENV NGROK_AUTHTOKEN=[ unencoded (plain) authtoken for ngrok ]
 
 ----------------------------------------------------------------------------------
 
