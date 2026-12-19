@@ -21,10 +21,10 @@
   { "problem":  "3.14 * 0.2",
     "answer":  "0.628"
   },
-  { "problem":  "(314 / 1000) * (2/10)",
+  { "problem":  "(314 / 100) * (2/10)",
     "answer":  "0.628",
     "related_properties": [ { "property":  "division by powers of 10, and place values",
-                              "usage":  "(314 / 1000) * (2/10) = 3.14 * 0.2 = 0.628" }
+                              "usage":  "(314 / 100) * (2/10) = 3.14 * 0.2 = 0.628" }
                           ]
   }
   ]
